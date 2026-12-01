@@ -168,7 +168,7 @@
   opacity:1;
 }
 
-  #highlightLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; color:transparent; }
+  #highlightLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; color:var(--fg); }
   #newlineLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; }
   .newlineMarker{ position:absolute; color:#888; opacity:0.65; white-space:pre; }
   /* Color headings without changing glyph width or soft-wrap positions. */
@@ -181,7 +181,7 @@
 
   #editorTextarea{
     position:absolute; top:0; left:0; right:0; width:100%;
-    z-index:3; background:transparent; color:var(--fg); caret-color:var(--fg);
+    z-index:3; background:transparent; color:transparent; caret-color:var(--fg);
     resize:none; overflow:hidden; outline:none;
   }
 
