@@ -1,4 +1,5 @@
-const CACHE_NAME = 'ume-neo-app-v1';
+// Bump this whenever the app shell changes so installed PWAs do not keep stale JS/CSS.
+const CACHE_NAME = 'ume-neo-app-v2';
 const APP_ROOT = new URL('./', self.registration.scope);
 
 self.addEventListener('install', event => {

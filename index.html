@@ -25,6 +25,7 @@
     <button id="btnNewlineToggle" type="button" aria-label="改行コード表示" aria-pressed="true" title="改行コード表示: ON">↲</button>
     <button id="btnBlockMode" type="button" aria-label="ブロック表示モード レベル0" aria-pressed="false" title="ブロック表示モード: 0">📖0</button>
     <button id="btnOutlineToggle" type="button" aria-label="&#x76EE;&#x6B21;&#x3092;&#x975E;&#x8868;&#x793A;" aria-pressed="true">&#x1F5C4;&#xFE0F;</button>
+    <button id="btnBackupHistory" type="button" aria-label="&#x30D0;&#x30C3;&#x30AF;&#x30A2;&#x30C3;&#x30D7;&#x5C65;&#x6B74;" title="&#x3053;&#x306E;&#x30D6;&#x30E9;&#x30A6;&#x30B6;&#x306E;&#x30D0;&#x30C3;&#x30AF;&#x30A2;&#x30C3;&#x30D7;&#x5C65;&#x6B74;">&#x1F552;</button>
     <button id="btnAbout" type="button" aria-label="&#x30D8;&#x30EB;&#x30D7;">&#xFF1F;</button>
     <button id="btnFontSize">文字サイズ: 20px</button>
     <label class="theme-toggle" title="表示モード">
@@ -78,7 +79,7 @@
     </div>
   </div>
 
-  <input type="file" id="fileInput" accept=".txt,.md" style="display:none;">
+  <input type="file" id="fileInput" aria-label="&#x958B;&#x304F;&#x30D5;&#x30A1;&#x30A4;&#x30EB;&#x3092;&#x9078;&#x629E;" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
 
   <div id="modalOverlay">
     <div id="modalBox">
@@ -91,6 +92,15 @@
     </div>
   </div>
   <div id="toast"></div>
+
+  <div id="backupOverlay" class="backupOverlay" role="dialog" aria-modal="true" aria-labelledby="backupTitle" hidden>
+    <div class="backupBox">
+      <div class="backupHeader"><h2 id="backupTitle">&#x30D0;&#x30C3;&#x30AF;&#x30A2;&#x30C3;&#x30D7;&#x5C65;&#x6B74;</h2><button id="backupClose" type="button">&#x9589;&#x3058;&#x308B;</button></div>
+      <p class="backupNote">&#x3053;&#x306E;&#x30D6;&#x30E9;&#x30A6;&#x30B6;&#x5185;&#x306B;&#x4FDD;&#x5B58;&#x3055;&#x308C;&#x305F;&#x5C65;&#x6B74;&#x3067;&#x3059;&#x3002;&#x5FA9;&#x5143;&#x3059;&#x308B;&#x3068;&#x73FE;&#x5728;&#x306E;&#x672C;&#x6587;&#x304C;&#x7F6E;&#x304D;&#x63DB;&#x308F;&#x308A;&#x307E;&#x3059;&#x3002;</p>
+      <div id="backupList" class="backupList"></div>
+      <div id="backupEmpty" class="backupEmpty" hidden>&#x30D0;&#x30C3;&#x30AF;&#x30A2;&#x30C3;&#x30D7;&#x306F;&#x307E;&#x3060;&#x3042;&#x308A;&#x307E;&#x305B;&#x3093;&#x3002;</div>
+    </div>
+  </div>
 
   <div id="helpOverlay" class="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="helpBox">

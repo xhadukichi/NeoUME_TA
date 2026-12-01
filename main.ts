@@ -26,6 +26,9 @@
   const selectionCaret = getRequiredElement('selectionCaret');
   const textarea = getRequiredElement('editorTextarea') as HTMLTextAreaElement;
   const fileNameDisplay = getRequiredElement('fileNameDisplay');
+  const backupOverlay = getRequiredElement('backupOverlay');
+  const backupList = getRequiredElement('backupList');
+  const backupEmpty = getRequiredElement('backupEmpty');
   const helpOverlay = getRequiredElement('helpOverlay');
   const fileInput = getRequiredElement('fileInput') as HTMLInputElement;
   const modalOverlay = getRequiredElement('modalOverlay');
@@ -178,6 +181,79 @@
   let documentCharacterCount = 0;
   let documentByteCount = 0;
   const undoStack: Array<{text: string; selectionStart: number; selectionEnd: number}> = [];
+
+  // Browser-local recovery copies are isolated by browser profile and site origin.
+  const backupDatabase = new Promise<IDBDatabase>((resolve, reject)=>{
+    if(!('indexedDB' in window)){ reject(new Error('IndexedDB is unavailable')); return; }
+    const request = indexedDB.open('ume-neo-backups', 1);
+    request.onupgradeneeded = ()=>{
+      const db = request.result;
+      if(!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots', {keyPath:'id', autoIncrement:true});
+    };
+    request.onsuccess = ()=>resolve(request.result);
+    request.onerror = ()=>reject(request.error || new Error('IndexedDB open failed'));
+  });
+
+  async function createBackup(){
+    try{
+      const db = await backupDatabase;
+      await new Promise<void>((resolve, reject)=>{
+        const tx = db.transaction('snapshots', 'readwrite');
+        const store = tx.objectStore('snapshots');
+        store.add({fileName, text:documentText, createdAt:Date.now()});
+        tx.oncomplete = ()=>resolve();
+        tx.onerror = ()=>reject(tx.error);
+        tx.onabort = ()=>reject(tx.error || new Error('Backup transaction aborted'));
+      });
+      // Keep only the newest 10 recovery snapshots.
+      const records = await getBackupRecords();
+      if(records.length > 10){
+        await new Promise<void>((resolve, reject)=>{
+          const tx = db.transaction('snapshots', 'readwrite');
+          records.slice(10).forEach(record=>tx.objectStore('snapshots').delete(record.id));
+          tx.oncomplete = ()=>resolve(); tx.onerror = ()=>reject(tx.error);
+        });
+      }
+    }catch(error){
+      console.warn('Local backup could not be created:', error);
+      showToast('ファイルは保存しましたが、ブラウザ内バックアップを作成できませんでした');
+    }
+  }
+
+  async function getBackupRecords(): Promise<Array<{id:number; fileName:string; text:string; createdAt:number}>>{
+    const db = await backupDatabase;
+    return await new Promise((resolve, reject)=>{
+      const request = db.transaction('snapshots', 'readonly').objectStore('snapshots').getAll();
+      request.onsuccess = ()=>resolve((request.result as any[]).sort((a,b)=>b.createdAt-a.createdAt));
+      request.onerror = ()=>reject(request.error);
+    });
+  }
+
+  async function showBackupHistory(){
+    backupList.replaceChildren();
+    try{
+      const records = await getBackupRecords();
+      backupEmpty.hidden = records.length !== 0;
+      for(const record of records){
+        const row = document.createElement('div'); row.className = 'backupRow';
+        const info = document.createElement('div'); info.className = 'backupInfo';
+        const name = document.createElement('strong'); name.textContent = record.fileName;
+        const date = document.createElement('span'); date.textContent = new Date(record.createdAt).toLocaleString();
+        const size = document.createElement('span'); size.textContent = `${Array.from(record.text).length.toLocaleString()}文字`;
+        info.append(name, date, size);
+        const restore = document.createElement('button'); restore.type = 'button'; restore.textContent = '復元';
+        restore.addEventListener('click', ()=>showConfirm('このバックアップを復元しますか？現在の本文は置き換わります。', ()=>{
+          setDocumentText(record.text); fileName = record.fileName; markSaved(); fullUpdate(); backupOverlay.hidden = true;
+          showToast('バックアップから復元しました');
+        }, ()=>{}, {ok:'復元', cancel:'キャンセル'}));
+        row.append(info, restore); backupList.append(row);
+      }
+      backupOverlay.hidden = false;
+    }catch(error){
+      showToast('バックアップ履歴を読み込めませんでした');
+      console.warn('Could not read local backups:', error);
+    }
+  }
 
   function updateFileNameDisplay(){
     fileNameDisplay.textContent = fileName + (isDirty ? '*' : '');
@@ -866,12 +942,29 @@
     }
   });
 
+  function openFilePicker(){
+    // Keep the picker input rendered but visually hidden: several mobile browsers
+    // refuse to open a picker for a display:none input.
+    fileInput.value = '';
+    try{
+      const showPicker = (fileInput as any).showPicker;
+      if(typeof showPicker === 'function') showPicker.call(fileInput);
+      else fileInput.click();
+    }catch(error){
+      try{ fileInput.click(); }
+      catch(pickerError){
+        console.warn('Could not open file picker:', error, pickerError);
+        showToast('ファイル選択を開けませんでした。このブラウザーでファイル選択が許可されているか確認してください');
+      }
+    }
+  }
+
   getRequiredElement('btnOpen').addEventListener('click', ()=>{
     if(isDirty){
-      showConfirm('編集中の内容は破棄されます。ファイルを開きますか？', ()=>fileInput.click());
+      showConfirm('編集中の内容は破棄されます。ファイルを開きますか？', openFilePicker);
       return;
     }
-    fileInput.click();
+    openFilePicker();
   });
   fileInput.addEventListener('change', (e)=>{
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -927,6 +1020,7 @@
     await writable.close();
     saveDirectoryHandle = directory;
     fileName = name;
+    await createBackup();
     markSaved();
   }
 
@@ -989,6 +1083,7 @@
     const nextFileName = incrementExistingDownloadSuffix(fileName || '無題.txt');
     a.download = nextFileName;
     fileName = nextFileName;
+    void createBackup();
     markSaved();
     document.body.appendChild(a);
     a.click();
@@ -1119,6 +1214,9 @@
   });
 
   getRequiredElement('btnSave').addEventListener('click', showSaveOptions);
+  getRequiredElement('btnBackupHistory').addEventListener('click', ()=>void showBackupHistory());
+  getRequiredElement('backupClose').addEventListener('click', ()=>{ backupOverlay.hidden = true; });
+  backupOverlay.addEventListener('click', event=>{ if(event.target === backupOverlay) backupOverlay.hidden = true; });
   getRequiredElement('btnAbout').addEventListener('click', ()=>helpOverlay.classList.add('show'));
   getRequiredElement('helpClose').addEventListener('click', ()=>helpOverlay.classList.remove('show'));
   helpOverlay.addEventListener('click', (event)=>{

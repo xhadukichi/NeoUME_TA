@@ -168,7 +168,7 @@
   opacity:1;
 }
 
-  #highlightLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; color:var(--fg); }
+  #highlightLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; color:transparent; }
   #newlineLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; }
   .newlineMarker{ position:absolute; color:#888; opacity:0.65; white-space:pre; }
   /* Color headings without changing glyph width or soft-wrap positions. */
@@ -181,7 +181,7 @@
 
   #editorTextarea{
     position:absolute; top:0; left:0; right:0; width:100%;
-    z-index:3; background:transparent; color:transparent; caret-color:var(--fg);
+    z-index:3; background:transparent; color:var(--fg); caret-color:var(--fg);
     resize:none; overflow:hidden; outline:none;
   }
 
@@ -252,6 +252,26 @@
     border:1px solid var(--btn-border); border-radius:6px;
     background:var(--bg); color:var(--fg); font-size:16px;
   }
+
+  .backupOverlay[hidden]{display:none;}
+  .backupOverlay{
+    position:fixed; inset:0; z-index:999; display:flex; align-items:center; justify-content:center;
+    padding:16px; background:rgba(0,0,0,.42);
+  }
+  .backupBox{
+    display:flex; flex-direction:column; width:min(620px,96vw); max-height:min(82vh,760px);
+    border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--fg);
+    box-shadow:0 4px 20px rgba(0,0,0,.3); overflow:hidden;
+  }
+  .backupHeader{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border-bottom:1px solid var(--border);}
+  .backupHeader h2{margin:0; font-size:18px;}
+  .backupHeader button,.backupRow button{padding:7px 12px; border:1px solid var(--btn-border); border-radius:6px; background:var(--btn-bg); color:var(--fg); cursor:pointer;}
+  .backupNote{margin:10px 14px; font-size:13px; opacity:.8;}
+  .backupList{overflow:auto; padding:0 12px 12px;}
+  .backupRow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 2px; border-top:1px solid var(--border);}
+  .backupInfo{display:flex; flex-direction:column; min-width:0; gap:3px; font-size:13px;}
+  .backupInfo strong{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .backupEmpty{padding:12px 14px 20px; opacity:.7;}
 
   .helpOverlay{
     position:fixed; inset:0; z-index:1001; display:none; align-items:center; justify-content:center;
