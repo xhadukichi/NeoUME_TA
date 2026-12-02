@@ -1075,6 +1075,29 @@
     }
   }
 
+  async function saveAsDocument(){
+    const picker = (window as any).showSaveFilePicker;
+    if(typeof picker !== 'function'){
+      await saveAsInNewDirectory(fileName || '\u7121\u984c.txt');
+      return;
+    }
+
+    try{
+      const fileHandle = await picker.call(window, {
+        suggestedName: fileName || '\u7121\u984c.txt',
+        id: 'ume-neo-save-as'
+      });
+      const writable = await fileHandle.createWritable();
+      await writable.write(documentText);
+      await writable.close();
+      fileName = fileHandle.name;
+      await createBackup();
+      markSaved();
+    }catch(error: any){
+      if(error?.name !== 'AbortError') showToast('\u4fdd\u5b58\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f: ' + (error?.message || ''));
+    }
+  }
+
   function saveWithBrowserDownload(){
     const blob = new Blob([documentText], {type:'text/plain'});
     const url = URL.createObjectURL(blob);
@@ -1213,7 +1236,7 @@
     if(transition.target === mainArea && transition.propertyName.startsWith('grid-template')) fullUpdate();
   });
 
-  getRequiredElement('btnSave').addEventListener('click', showSaveOptions);
+  getRequiredElement('btnSave').addEventListener('click', ()=>void saveAsDocument());
   getRequiredElement('btnBackupHistory').addEventListener('click', ()=>void showBackupHistory());
   getRequiredElement('backupClose').addEventListener('click', ()=>{ backupOverlay.hidden = true; });
   backupOverlay.addEventListener('click', event=>{ if(event.target === backupOverlay) backupOverlay.hidden = true; });
