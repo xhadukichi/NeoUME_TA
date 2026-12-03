@@ -44,7 +44,7 @@
   const searchMessage = getRequiredElement('searchMessage');
   const newlineToggle = getRequiredElement('btnNewlineToggle') as HTMLButtonElement;
   const blockModeToggle = getRequiredElement('btnBlockMode') as HTMLButtonElement;
-  let showNewlineMarkers = true;
+  let showNewlineMarkers = false;
   let activeSearchMatch: {start: number; end: number; query: string} | null = null;
   let chapterModeLevel: 0 | 1 | 2 = 0;
   let activeChapterStart: number | null = null;
@@ -348,12 +348,22 @@
   }
 
   function setDocumentText(text: string){
+    resetChapterMode();
     undoStack.length = 0;
     textarea.value = text;
     documentText = textarea.value;
     documentSelectionStart = textarea.selectionStart;
     documentSelectionEnd = textarea.selectionEnd;
     markSaved();
+  }
+
+  function resetChapterMode(){
+    chapterModeLevel = 0;
+    activeChapterStart = null;
+    blockModeToggle.textContent = '📖0';
+    blockModeToggle.setAttribute('aria-label', 'ブロック表示モード レベル0');
+    blockModeToggle.setAttribute('aria-pressed', 'false');
+    blockModeToggle.title = 'ブロック表示モード: 0';
   }
 
   // --- toolbar height sync (keeps layout space reserved for the fixed toolbar) ---
@@ -525,7 +535,7 @@
       }
       const h = headingLevel(line);
       if(content === '') content = '\u200b';
-      if(h) content = '<span class="h' + h.level + '">' + content + '</span>';
+      if(h) content = '<span class="h' + h.level + '" style="color:var(--h' + h.level + ')">' + content + '</span>';
       return '<span class="editorLogicalLine" data-editor-line="' + lineIndex + '">' + content + '</span>';
     }).join('\n');
     highlightLayer.innerHTML = html;
@@ -1432,6 +1442,8 @@
     if(showNewlineMarkers) renderNewlineMarkers();
     else newlineLayer.replaceChildren();
   });
+  newlineToggle.setAttribute('aria-pressed', 'false');
+  newlineToggle.title = '改行コード表示: OFF';
   blockModeToggle.addEventListener('click', ()=>{
     chapterModeLevel = (chapterModeLevel === 2 ? 0 : chapterModeLevel + 1) as 0 | 1 | 2;
     if(chapterModeLevel !== 0) activeChapterStart = getChapterRangeAt(getEditorSelection().start, chapterModeLevel).start;

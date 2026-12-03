@@ -168,7 +168,7 @@
   opacity:1;
 }
 
-  #highlightLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; color:var(--fg); }
+  #highlightLayer{ position:absolute; top:0; left:0; right:0; z-index:4; pointer-events:none; color:var(--fg); }
   #newlineLayer{ position:absolute; top:0; left:0; right:0; z-index:2; pointer-events:none; }
   .newlineMarker{ position:absolute; color:#888; opacity:0.65; white-space:pre; }
   /* Color headings without changing glyph width or soft-wrap positions. */
@@ -181,12 +181,12 @@
 
   #editorTextarea{
     position:absolute; top:0; left:0; right:0; width:100%;
-    z-index:3; background:transparent; color:transparent; caret-color:var(--fg);
+    z-index:3; background:transparent; color:transparent !important; -webkit-text-fill-color:transparent !important; caret-color:transparent; opacity:0;
     resize:none; overflow:hidden; outline:none;
   }
 
   #selectionCaret{
-    display:none; position:absolute; top:0; left:0; z-index:4; width:1.5px;
+    display:none; position:absolute; top:0; left:0; z-index:5; width:1.5px;
     background:var(--fg); pointer-events:none; animation:selection-caret-blink 1s steps(2, start) infinite;
   }
   @keyframes selection-caret-blink{ to{ visibility:hidden; } }
