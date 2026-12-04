@@ -164,7 +164,7 @@
   left:0;
   right:0;
   border-bottom:2px solid #ff0000;
-  background:rgba(0, 153, 255, 0.4);
+  background:rgba(0, 153, 255, 0.16);
   opacity:1;
 }
 
@@ -190,6 +190,7 @@
     background:var(--fg); pointer-events:none; animation:selection-caret-blink 1s steps(2, start) infinite;
   }
   @keyframes selection-caret-blink{ to{ visibility:hidden; } }
+  ::highlight(editor-selection){ background:rgba(35, 115, 230, 0.62); }
 
   #caretMirror{ position:absolute; top:0; left:0; width:100%; visibility:hidden; z-index:-1; }
 

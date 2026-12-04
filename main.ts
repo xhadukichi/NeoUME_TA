@@ -840,22 +840,26 @@
     const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
     syncHeights();
     const { top, left, height, hasSelection, documentOffset } = measureCaret();
+    updateSelectionHighlight();
     const visualRowTop = measureVisualRowTop(documentOffset) ?? top;
     refreshStatus();
     updateActiveOutlineHeading(documentOffset);
-    selectionCaret.style.display = hasSelection ? 'block' : 'none';
+    selectionCaret.style.display = hasSelection || document.activeElement !== textarea ? 'none' : 'block';
     selectionCaret.style.top = top + 'px';
     selectionCaret.style.left = left + 'px';
     selectionCaret.style.height = height + 'px';
     textarea.style.caretColor = hasSelection ? 'transparent' : '';
 
-    // current line underline
+    // Hide the current-line band while a selection is visible. Once the
+    // selection collapses, visualRowTop is measured again from the caret.
     currentLineLayer.innerHTML = '';
-    const cur = document.createElement('div');
-    cur.className = 'cur';
-    cur.style.top = visualRowTop + 'px';
-    cur.style.height = height + 'px';
-    currentLineLayer.appendChild(cur);
+    if(!hasSelection && document.activeElement === textarea){
+      const cur = document.createElement('div');
+      cur.className = 'cur';
+      cur.style.top = visualRowTop + 'px';
+      cur.style.height = height + 'px';
+      currentLineLayer.appendChild(cur);
+    }
 
     // auto-scroll: keep caret line at "second from bottom", not the very bottom
     const wrapperRect = editorWrapper.getBoundingClientRect();
@@ -870,6 +874,24 @@
     if (top < scrollTop + visibleTopInset) {
       editorWrapper.scrollTop = top - visibleTopInset;
     }
+  }
+
+  function updateSelectionHighlight(){
+    const css = (window as any).CSS;
+    if(!css?.highlights || typeof (window as any).Highlight !== 'function') return;
+    const selection = getEditorSelection();
+    const start = Math.max(selection.start, editorViewRange.start);
+    const end = Math.min(selection.end, editorViewRange.contentEnd);
+    const highlights = css.highlights as HighlightRegistry;
+    highlights.delete('editor-selection');
+    if(start >= end || document.activeElement !== textarea) return;
+    const from = findRenderedDOMPosition(renderedOffsetForDocumentOffset(start), true);
+    const to = findRenderedDOMPosition(renderedOffsetForDocumentOffset(end));
+    if(!from || !to) return;
+    const range = document.createRange();
+    range.setStart(from.node, from.offset);
+    range.setEnd(to.node, to.offset);
+    highlights.set('editor-selection', new (window as any).Highlight(range));
   }
 
   function fullUpdate(){
